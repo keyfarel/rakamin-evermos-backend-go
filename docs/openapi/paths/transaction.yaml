@@ -1,0 +1,37 @@
+Transactions:
+  post:
+    tags:
+      - Transaction
+    summary: Checkout Shopping Cart
+    description: Process checkout with atomic stock guard and Idempotency snapshot
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: header
+        name: X-Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Unique key to prevent double processing of transactions.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/CheckoutRequest'
+    responses:
+      '201':
+        $ref: '../components/responses.yaml#/TransactionResponse'
+      '400':
+        $ref: '../components/responses.yaml#/ErrorResponse'
+
+GetMyTransactions:
+  get:
+    tags: [Transaction]
+    summary: Get My Transactions
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/TransactionHistoryResponse'

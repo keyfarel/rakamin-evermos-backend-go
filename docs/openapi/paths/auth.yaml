@@ -1,0 +1,75 @@
+Register:
+  post:
+    tags:
+      - Authentication
+    summary: Register User and Auto-Create Shop
+    description: Register new user and automatically create a shop in an atomic transaction
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/RegisterRequest'
+    responses:
+      '201':
+        $ref: '../components/responses.yaml#/RegisterResponse'
+      '400':
+        $ref: '../components/responses.yaml#/ErrorResponse'
+
+Login:
+  post:
+    tags:
+      - Authentication
+    summary: Login user
+    description: Authenticate and get JWT token
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/LoginRequest'
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/LoginResponse'
+      '401':
+        $ref: '../components/responses.yaml#/ErrorResponse'
+
+UpdateProfile:
+  put:
+    tags:
+      - Profile
+    summary: Update My Profile
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/UpdateProfileRequest'
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/ProfileResponse'
+
+UpdateProfileByID:
+  put:
+    tags:
+      - Profile
+    summary: Update Profile By ID
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/UpdateProfileRequest'
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/ProfileResponse'

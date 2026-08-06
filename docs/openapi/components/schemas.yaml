@@ -1,0 +1,359 @@
+RegisterRequest:
+  type: object
+  required:
+    - nama
+    - email
+    - kata_sandi
+    - no_hp
+    - tgl_lahir
+    - jenis_kelamin
+    - id_provinsi
+    - id_kota
+  properties:
+    nama:
+      type: string
+      example: "Budi Santoso"
+    email:
+      type: string
+      format: email
+      example: "budi@example.com"
+    kata_sandi:
+      type: string
+      example: "Rahasia123!"
+    no_hp:
+      type: string
+      example: "081234567890"
+    tgl_lahir:
+      type: string
+      format: date-time
+      example: "1995-05-22T00:00:00Z"
+    jenis_kelamin:
+      type: string
+      enum: ["Laki-laki", "Perempuan"]
+      example: "Laki-laki"
+    tentang:
+      type: string
+      example: "Saya seorang pengusaha retail."
+    pekerjaan:
+      type: string
+      example: "Wiraswasta"
+    id_provinsi:
+      type: string
+      example: "32"
+    id_kota:
+      type: string
+      example: "3273"
+
+LoginRequest:
+  type: object
+  required:
+    - email
+    - password
+  properties:
+    email:
+      type: string
+      format: email
+      example: "user@example.com"
+    password:
+      type: string
+      example: "password123"
+
+UpdateProfileRequest:
+  type: object
+  properties:
+    nama:
+      type: string
+      example: "Budi Santoso"
+    tentang:
+      type: string
+      example: "Tentang saya..."
+    pekerjaan:
+      type: string
+      example: "Pengusaha"
+    no_hp:
+      type: string
+      example: "081234567890"
+
+UpdateTokoRequest:
+  type: object
+  properties:
+    nama_toko:
+      type: string
+      example: "Toko Sinar Jaya"
+    url_toko:
+      type: string
+      example: "https://sinarjaya.com"
+
+User:
+  type: object
+  properties:
+    id:
+      type: integer
+    nama:
+      type: string
+    no_hp:
+      type: string
+    email:
+      type: string
+    tgl_lahir:
+      type: string
+      format: date-time
+    jenis_kelamin:
+      type: string
+    tentang:
+      type: string
+    pekerjaan:
+      type: string
+    id_provinsi:
+      type: string
+    id_kota:
+      type: string
+    is_admin:
+      type: boolean
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+Toko:
+  type: object
+  properties:
+    id:
+      type: integer
+    user_id:
+      type: integer
+    nama_toko:
+      type: string
+    url_toko:
+      type: string
+    no_hp:
+      type: string
+    url_foto:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+Category:
+  type: object
+  properties:
+    id:
+      type: integer
+    nama_category:
+      type: string
+
+FotoProduk:
+  type: object
+  properties:
+    id:
+      type: integer
+    product_id:
+      type: integer
+    url:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+Produk:
+  type: object
+  properties:
+    id:
+      type: integer
+    toko_id:
+      type: integer
+    category_id:
+      type: integer
+    nama_produk:
+      type: string
+    slug:
+      type: string
+    harga_reseller:
+      type: integer
+    harga_konsumen:
+      type: integer
+    stok:
+      type: integer
+    deskripsi:
+      type: string
+    photos:
+      type: array
+      items:
+        $ref: '#/FotoProduk'
+    category:
+      $ref: '#/Category'
+    toko:
+      $ref: '#/Toko'
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+CheckoutRequest:
+  type: object
+  required:
+    - alamat_id
+    - cart_items
+  properties:
+    alamat_id:
+      type: integer
+      minimum: 1
+      example: 12
+    cart_items:
+      type: array
+      items:
+        type: object
+        properties:
+          product_id:
+            type: integer
+            minimum: 1
+            example: 5
+          kuantitas:
+            type: integer
+            minimum: 1
+            example: 2
+
+CreateProductRequest:
+  type: object
+  required:
+    - product_data
+    - photos
+  properties:
+    product_data:
+      type: string
+      description: "JSON string containing product metadata"
+      example: '{"nama_produk": "Kaos Polos Premium", "slug": "kaos-polos-premium", "harga_reseller": 45000, "harga_konsumen": 60000, "stok": 150, "deskripsi": "Bahan katun combed 30s lembut dan dingin.", "category_id": 2}'
+    photos:
+      type: array
+      items:
+        type: string
+        format: binary
+      description: "Array of product photo files (Min 1 photo)"
+
+Alamat:
+  type: object
+  properties:
+    id:
+      type: integer
+    user_id:
+      type: integer
+    judul_alamat:
+      type: string
+    nama_penerima:
+      type: string
+    no_hp:
+      type: string
+    detail_alamat:
+      type: string
+    province_id:
+      type: string
+    city_id:
+      type: string
+    district_id:
+      type: string
+    village_id:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+Trx:
+  type: object
+  properties:
+    id:
+      type: integer
+    user_id:
+      type: integer
+    alamat_id:
+      type: integer
+    harga_total:
+      type: integer
+    kode_invoice:
+      type: string
+    method_bayar:
+      type: string
+    status:
+      type: string
+    details:
+      type: array
+      items:
+        $ref: '#/DetailTrx'
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+DetailTrx:
+  type: object
+  properties:
+    id:
+      type: integer
+    trx_id:
+      type: integer
+    log_produk_id:
+      type: integer
+    kuantitas:
+      type: integer
+    harga_total:
+      type: integer
+    product_snapshot:
+      $ref: '#/LogProduk'
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+LogProduk:
+  type: object
+  properties:
+    id:
+      type: integer
+    product_id_asli:
+      type: integer
+    toko_id:
+      type: integer
+    category_id:
+      type: integer
+    nama_produk:
+      type: string
+    slug:
+      type: string
+    harga_reseller:
+      type: integer
+    harga_konsumen:
+      type: integer
+    stok:
+      type: integer
+    deskripsi:
+      type: string
+    url_foto_utama:
+      type: string
+    data_hash:
+      type: string
+    toko:
+      $ref: '#/Toko'
+    category:
+      $ref: '#/Category'
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time

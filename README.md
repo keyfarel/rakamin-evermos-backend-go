@@ -1,178 +1,225 @@
-# Rakamin Evermos Virtual Internship - Backend API
+# Rakamin Evermos: Backend E-Commerce API Service
 
-Ini adalah repositori resmi untuk tugas akhir Rakamin Academy - Evermos Virtual Internship. Aplikasi ini adalah Backend Service E-Commerce yang dibangun menggunakan **Go (Golang)** dengan penerapan **Clean Architecture**.
+![Go Version](https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat&logo=go)
+![Architecture](https://img.shields.io/badge/Architecture-Clean_Architecture-blue?style=flat)
+![Database](https://img.shields.io/badge/Database-MySQL-4479A1?style=flat&logo=mysql)
+![Coverage](https://img.shields.io/badge/Tests-100%25_Passing-brightgreen?style=flat)
 
-Aplikasi ini mencakup fitur lengkap mulai dari Autentikasi, Manajemen Produk, Transaksi, hingga Logistik Wilayah, dengan standar keamanan dan integritas data yang ketat.
+Backend Service E-Commerce berbasis **Go (Golang)** dengan penerapan **Clean Architecture**, dibangun sebagai tugas akhir Rakamin Academy × Evermos Virtual Internship.
 
-## 🚀 Tech Stack
+Aplikasi ini mencakup fitur lengkap mulai dari Autentikasi, Manajemen Produk (Multipart Upload), Transaksi Atomik (Row Locking), hingga Logistik Wilayah Indonesia.
 
-* **Language:** Go (Golang)
-* **Database:** MySQL
-* **ORM:** GORM
-* **Router:** Gorilla Mux
-* **Documentation:** Swagger / OpenAPI
-* **Testing:** Python (Automated Test Suite)
+---
 
-## 📂 Struktur Project
+## Daftar Isi
+- [Tech Stack](#tech-stack)
+- [Struktur Project](#struktur-project)
+- [Fitur & Arsitektur](#fitur--arsitektur)
+- [Database Schema (ERD)](#database-schema-erd)
+- [Testing](#testing)
+- [API Endpoints](#api-endpoints)
+- [Cara Menjalankan](#cara-menjalankan)
+- [Dokumentasi Lengkap](#dokumentasi-lengkap)
 
-Project ini menggunakan struktur folder modular (Clean Architecture) untuk memisahkan tanggung jawab antar layer agar kode lebih mudah dipelihara dan diuji.
+---
 
-```text
-my-project/
-├── app/
-│   └── main.go                # Entry point (Main Application)
-├── internal/
-│   ├── config/                # Konfigurasi Database & Environment
-│   ├── entity/                # Database Models (Structs)
-│   ├── repository/            # Data Access Layer (Query SQL/GORM)
-│   ├── service/               # Business Logic Layer (Use Cases)
-│   ├── handler/               # HTTP Controller (Request/Response)
-│   ├── middleware/            # Auth Guard (JWT & Admin Check)
-│   └── utils/                 # Helpers (JWT, Response, Wilayah Client)
-├── tests/
-│   └── api_tester.py          # Automated Python Test Suite (20 Cases)
-├── docs/                      # Swagger Documentation files
-├── uploads/                   # Penyimpanan file gambar produk
-├── .env                       # Environment Variables
-├── go.mod                     # Go Modules
-└── go.sum                     # Checksums
-```
+## Tech Stack
 
-## 📋 Fitur & Ketentuan
-
-Aplikasi ini telah memenuhi seluruh Requirements yang ditentukan:
-
-### 1. Authentication & Authorization
-* **Register & Login:** Menggunakan JWT (JSON Web Token).
-* **Auto-Create Toko:** Saat user melakukan register, toko otomatis dibuat untuk user tersebut.
-* **RBAC (Role-Based Access Control):**
-    * User biasa hanya bisa mengelola data miliknya sendiri.
-    * Manajemen Kategori hanya bisa dilakukan oleh Admin.
-* **Validasi Unik:** Email dan No HP tidak boleh duplikat.
-
-### 2. Core Business Logic
-* **Manajemen Alamat:** Validasi wilayah (Provinsi s/d Kelurahan) terintegrasi dengan API eksternal (Emsifa).
-* **Manajemen Produk:** Mendukung upload foto (Multipart Form) dan operasi CRUD.
-* **Transaksi:**
-    * Validasi Stok bersifat Atomic untuk mencegah race condition.
-    * Pengurangan stok terjadi otomatis saat checkout sukses.
-
-### 3. Data Integrity & Security
-* **Log Produk (Snapshot):** Menggunakan tabel `LogProduk` untuk menyimpan harga "saat transaksi terjadi". Ini mencegah perubahan harga pada riwayat transaksi jika harga master produk berubah di masa depan.
-* **Ownership Rules:**
-    * User tidak bisa mengedit Profil/Toko user lain.
-    * User tidak bisa menghapus Alamat user lain.
-    * User tidak bisa melihat riwayat Transaksi user lain.
-
-## 🗄️ Database Schema
-
-Skema database dirancang dengan relasi yang kuat untuk menjaga konsistensi data.
-
-### Entity Relationship Diagram (ERD)
-
-```mermaid
-erDiagram
-    User ||--|| Toko : "Has One (Cascade)"
-    User ||--|{ Alamat : "Has Many"
-    User ||--|{ Trx : "Has Many"
-    
-    Toko ||--|{ Produk : "Has Many"
-    Toko ||--|{ LogProduk : "Has Many Snapshots"
-    
-    Category ||--|{ Produk : "Has Many"
-    Category ||--|{ LogProduk : "Has Many Snapshots"
-
-    Produk ||--|{ FotoProduk : "Has Many"
-    
-    Trx ||--|{ DetailTrx : "Has Many"
-    
-    DetailTrx }|--|| LogProduk : "Links to Snapshot"
-```
-
-### Detail Entitas Utama
-
-| Entitas | Deskripsi Field Utama |
+| Komponen | Teknologi |
 | :--- | :--- |
-| **User** | UserID, Nama, Email (Unique), NoHp (Unique), IsAdmin |
-| **Toko** | TokoID, UserID, NamaToko (Auto-created on Register) |
-| **Produk** | ProdukID, TokoID, CategoryID, HargaKonsumen, Stok |
-| **LogProduk** | LogProdukID, ProdukID_Asli, HargaKonsumen_Deal, Snapshot_Data |
-| **Trx** | TrxID, UserID, AlamatID, HargaTotal, Status |
+| **Language** | Go 1.25+ |
+| **Database** | MySQL (Production), SQLite (In-Memory Testing) |
+| **ORM** | Gorm v1.31 |
+| **Router** | Gorilla Mux |
+| **Auth** | JWT (`golang-jwt/jwt/v4`) + Bcrypt |
+| **API Docs** | Swagger UI / OpenAPI 3.0.3 |
+| **Testing** | `testify/assert` + `testify/mock` |
+| **External API** | [EMSifa Wilayah Indonesia](https://emsifa.github.io/api-wilayah-indonesia/) |
 
-## ✅ Testing & Verification Results
+---
 
-Aplikasi telah lolos uji 100% menggunakan script otomasi `tests/api_tester.py`. Pengujian mencakup Happy Path (Skenario Sukses) dan Negative Path (Error/Forbidden).
+## Struktur Project
 
-**Laporan Eksekusi Test Terakhir:**
+Penerapan **Clean Architecture** memisahkan *Business Logic* dengan kerangka eksternal.
 
 ```text
-STEP 1: PERSIAPAN & AUTHENTICATION
-[PASS] Login Admin Berhasil
-[PASS] Login User Berhasil
-[INFO] Category ID Ditemukan: 2
-
-STEP 2: EKSEKUSI TEST CASES
-[AUTH-001] Register Valid                        ... PASSED (217ms)
-[AUTH-002] Register Duplicate                    ... PASSED (6ms)
-[AUTH-003] Login Valid                           ... PASSED (173ms)
-[AUTH-004] Login Invalid                         ... PASSED (162ms)
-[USR-001] Update Profile Sendiri                 ... PASSED (13ms)
-[USR-002] Update Profile Orang (Forbidden)       ... PASSED (5ms)
-[SHP-001] Edit Toko Sendiri                      ... PASSED (13ms)
-[SHP-002] Edit Toko Orang (Forbidden)            ... PASSED (11ms)
-[CAT-001] Create Category (Admin)                ... PASSED (10ms)
-[CAT-002] Create Category (User)                 ... PASSED (4ms)
-[ADDR-001] Add Alamat Valid                      ... PASSED (787ms)
-[ADDR-002] Del Alamat Orang (Forbidden)          ... PASSED (780ms)
-[ADDR-003] Add Alamat Invalid                    ... PASSED (192ms)
-[PROD-001] Upload Product                        ... PASSED (35ms)
-[PROD-002] Filter & Pagination                   ... PASSED (20ms)
-[PROD-003] Edit Produk Orang (Forbidden)         ... PASSED (8ms)
-[PROD-004] Checkout Stok Kurang                  ... PASSED (683ms)
-[TRX-001] Checkout Success                       ... PASSED (49ms)
-[TRX-002] Price Integrity (Snapshot)             ... PASSED (25ms)
-[TRX-003] Intip Trx Orang (Forbidden)            ... PASSED (7ms)
-
-FINAL SUMMARY REPORT
-Total Test Cases : 20
-Passed           : 20
-Failed           : 0
-Skipped          : 0
-Success Rate     : 100.0%
+rakamin-evermos-backend-go/
+├── app/
+│   └── main.go                     # Entry point + Graceful Shutdown
+├── internal/
+│   ├── core/                       # Core config, middleware, models, utils
+│   └── domain/                     # Business logic (Auth, Catalog, Checkout, Location, Shop)
+├── tests/                          # Testing suites (Unit, Integration, Mocks)
+├── docs/                           # Dokumentasi (PRD, OpenAPI, Test Cases)
+├── uploads/                        # Penyimpanan fisik foto produk
+├── .env                            # Environment Variables
+└── go.mod                          # Go Modules
 ```
 
-## 🛠️ Cara Menjalankan
+> [!WARNING]
+> **Sacred Domain Rule:** Folder `internal/domain/` TIDAK BOLEH mengandung file test (`_test.go`) atau mock. Seluruh pengujian wajib berada di folder `tests/`.
+
+---
+
+## Fitur & Arsitektur
+
+### Modul 1: Autentikasi & Registrasi
+- **Register & Auto-Create Toko**: Dalam satu *Database Transaction*, user dibuat bersamaan dengan entitas Toko otomatis.
+- **Login JWT**: Sandi di-hash dengan Bcrypt, token JWT di-generate dengan expiry.
+- **RBAC**: Middleware `AdminMiddleware` memproteksi rute `/api/admin/*`.
+
+### Modul 2: Wilayah & Alamat
+- **EMSifa Integration**: Fetch data wilayah Indonesia dari API eksternal.
+- **Cache Stampede Jitter**: TTL cache di-randomisasi (1-3 jam) untuk mencegah *thundering herd*.
+- **Timeout Fallback (2s)**: Proteksi jika layanan eksternal gagal.
+
+### Modul 3: Produk & Kategori
+- **Multipart Upload**: Upload foto produk dengan proteksi **Magic Bytes Guard** (JPEG/PNG/WEBP).
+- **2MB File Limit**: Pembatasan aman menggunakan `http.MaxBytesReader`.
+- **Zero Disk Bloat**: Penghapusan file fisik otomatis saat produk di-*Soft Delete*.
+
+### Modul 4: Transaksi Atomik
+- **Row Locking (`FOR UPDATE`)**: Mencegah *overselling* stok pada event trafik tinggi.
+- **Idempotent Snapshot (MD5 Hash)**: Data histori transaksi (harga, nama produk) disalin secara efisien ke tabel `LogProduk` untuk menghindari duplikasi snapshot tak perlu.
+- **Anti-Double Click**: Proteksi transaksi ganda dengan `X-Idempotency-Key`.
+
+### Modul 5: Security & Reliability
+- **Soft Delete Terpusat**: Data di-*Soft Delete* otomatis dengan field `DeletedAt`.
+- **Graceful Shutdown**: Tidak ada proses yang terputus mendadak saat server dimatikan.
+- **Connection Pooling**: Optimalisasi koneksi database aktif (`MaxOpenConns`, `MaxIdleConns`).
+- **Ownership Validation**: Keamanan data user lain (Endpoint diproteksi berbasis ID pemilik).
+
+---
+
+## Database Schema (ERD)
+
+<br>
+<img src="docs/images/erd.png" alt="Database ERD" width="100%">
+<br>
+
+---
+
+## Testing
+
+Pengujian dilakukan berlapis (Unit & Integration) di folder `tests/` dengan framework `testify`.
+
+<br>
+<img src="docs/images/test_case.png" alt="Test Case Coverage" width="100%">
+<br>
+
+```bash
+# Menjalankan seluruh test secara berurutan (mencegah Out of Memory)
+go test -p 1 ./tests/... -v
+```
+
+> [!TIP]
+> Untuk output log test yang lebih cantik dan rapi (tanpa log internal GORM), Anda bisa menggunakan `gotestsum`:
+> ```bash
+> # Install gotestsum (cukup 1x)
+> go install gotest.tools/gotestsum@latest
+>
+> # Jalankan test
+> gotestsum --format testname -- -p 1 ./tests/...
+> ```
+
+
+
+---
+
+## API Endpoints
+
+Terdapat **28 Rute modular**. Rute dilindungi middleware menyesuaikan role (Public, User, Admin).
+
+<details>
+<summary><b>Lihat Ringkasan Daftar Endpoint</b></summary>
+
+### Public Routes
+| Method | Rute | Deskripsi |
+| :--- | :--- | :--- |
+| `POST` | `/register` | Pendaftaran User & Auto-Create Toko |
+| `POST` | `/login` | Mendapatkan JWT Token |
+| `GET` | `/categories` | List Kategori |
+| `GET` | `/products` | List Produk (Paginasi) |
+
+### Protected Routes (Bearer Token)
+| Method | Rute | Deskripsi |
+| :--- | :--- | :--- |
+| `PUT` | `/api/profile` | Update profil sendiri |
+| `PUT` | `/api/my-shop` | Update toko sendiri |
+| `POST` | `/api/my-products` | Buat produk baru |
+| `GET` | `/api/my-products/{id}`| Detail produk milik sendiri |
+| `PUT` | `/api/my-products/{id}`| Edit produk milik sendiri |
+| `DELETE`| `/api/my-products/{id}`| Hapus produk milik sendiri |
+| `POST` | `/api/transactions` | Checkout (+ `X-Idempotency-Key`) |
+| `GET` | `/api/my-transactions` | Lihat history pesanan |
+| `POST` | `/api/my-addresses` | Tambah alamat kirim |
+| `GET` | `/api/my-addresses` | Lihat list alamat kirim |
+*...dan rute PUT/DELETE address lainnya*
+
+### Wilayah API (EMSifa Integration)
+| Method | Rute | Deskripsi |
+| :--- | :--- | :--- |
+| `GET` | `/api/provinsi` | List Provinsi |
+| `GET` | `/api/kota/{prov_id}` | List Kota |
+| `GET` | `/api/kecamatan/{kota_id}`| List Kecamatan |
+| `GET` | `/api/kelurahan/{kec_id}`| List Kelurahan |
+
+### Admin Routes
+| Method | Rute | Deskripsi |
+| :--- | :--- | :--- |
+| `POST` | `/api/admin/categories` | Tambah kategori (Admin only) |
+| `PUT` | `/api/admin/categories/{id}`| Edit kategori |
+| `DELETE`| `/api/admin/categories/{id}`| Hapus kategori |
+
+</details>
+
+---
+
+## Cara Menjalankan
 
 ### 1. Setup Database
-Pastikan MySQL sudah berjalan, lalu buat database baru (misal: `rakamin_db`). Sesuaikan file `.env` di root folder:
-
+Pastikan MySQL service aktif. Buat file `.env` di root folder:
 ```env
-DB_USER=root
-DB_PASSWORD=password_anda
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_NAME=rakamin_db
+DB_DSN=root:password@tcp(127.0.0.1:3306)/rakamin_db?charset=utf8mb4&parseTime=True&loc=Local
 JWT_SECRET=rahasia_negara
 ```
 
 ### 2. Jalankan Server
-Gunakan perintah berikut untuk menjalankan server. Database akan dimigrasikan secara otomatis (Auto-Migrate).
-
 ```bash
-go run cmd/main.go
+go run app/main.go
 ```
-Server akan berjalan di port `:8080`.
+*Server akan berjalan di port `:8080` dengan Graceful Shutdown aktif.*
 
-### 3. Akses Dokumentasi API
-Buka browser dan akses Swagger UI untuk melihat daftar endpoint dan mencoba API secara langsung:
-👉 [http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
+### 3. Eksplorasi API lewat Swagger UI
 
-### 4. Jalankan Testing (Opsional)
-Untuk memverifikasi semua fitur secara otomatis:
+<br>
+<img src="docs/images/swagger.png" alt="Swagger UI" width="100%">
+<br>
 
-```bash
-python tests/api_tester.py
-```
+Buka browser:
+👉 **[http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)**
+1. Lakukan request ke endpoint `/login` via CURL atau Postman untuk mendapatkan token.
+2. Klik tombol **Authorize** di pojok kanan atas Swagger UI.
+3. Paste token Anda dengan format: `Bearer {TOKEN}`.
+4. Nikmati interaksi API yang mulus langsung dari browser!
 
 ---
-**Author:** Peserta Rakamin Virtual Internship
+
+## Dokumentasi Lengkap
+
+| Kumpulan Dokumen | Letak Folder |
+| :--- | :--- |
+| **Product Requirement Document (PRD)** | `docs/prd/` |
+| **OpenAPI 3.0 (YAML)** | `docs/openapi/` |
+| **AI Rules & Checklist Kriteria** | `docs/rules/` |
+| **Inventaris Skenario Test Case** | `docs/tests/` |
+
+---
+
+## Author
+
+**Key Firdausi Alfarel**
+- GitHub: [@keyfarel](https://github.com/keyfarel)
+- LinkedIn: [Key Firdausi Alfarel](https://www.linkedin.com/in/key-firdausi-alfarel-566616290)
+
+*Project ini dikembangkan sebagai bagian dari tugas akhir (Final Task) Rakamin Academy × Evermos Backend Virtual Internship.*

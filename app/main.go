@@ -5,37 +5,36 @@ import (
 	"log"
 	"net/http"
 
-	"rakamin/internal/config"
-	"rakamin/internal/entity"
-	"rakamin/internal/handler"
-	"rakamin/internal/middleware"
-	"rakamin/internal/repository"
-	"rakamin/internal/service"
-	"rakamin/internal/utils"
+	"rakamin/internal/core"
+	"rakamin/internal/core/config"
+	"rakamin/internal/core/middleware"
+	"rakamin/internal/core/utils"
+	
+	"rakamin/internal/domain/auth"
+	"rakamin/internal/domain/catalog"
+	"rakamin/internal/domain/checkout"
+	"rakamin/internal/domain/location"
+	"rakamin/internal/domain/shop"
+
+	"context"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 	httpSwagger "github.com/swaggo/http-swagger"
-
-	_ "rakamin/docs"
 )
 
-// @title Rakamin Evermos API
-// @version 1.0
-// @description API Lengkap Rakamin Virtual Internship
-// @host localhost:8080
-// @BasePath /
-// @securityDefinitions.apikey BearerAuth
-// @in header
-// @name Authorization
 func main() {
 	db := config.ConnectDatabase()
 	fmt.Println("Running GORM Auto-Migration...")
 
 	db.AutoMigrate(
-		&entity.User{}, &entity.Alamat{}, &entity.Toko{}, &entity.Category{},
-		&entity.Produk{}, &entity.FotoProduk{}, &entity.LogProduk{},
-		&entity.Trx{}, &entity.DetailTrx{},
+		&core.User{}, &core.Alamat{}, &core.Toko{}, &core.Category{},
+		&core.Produk{}, &core.FotoProduk{}, &core.LogProduk{},
+		&core.Trx{}, &core.DetailTrx{},
 	)
 	fmt.Println("✅ Database migration completed successfully!")
 
@@ -43,34 +42,41 @@ func main() {
 	wilayahClient := utils.NewWilayahClient()
 
 	// --- Initialize Repositories ---
-	userRepo := repository.NewUserRepository(db)
-	categoryRepo := repository.NewCategoryRepository(db)
-	addressRepo := repository.NewAlamatRepository(db)
-	tokoRepo := repository.NewTokoRepository(db)
-	productRepo := repository.NewProductRepository(db)
-	trxRepo := repository.NewTrxRepository()
-	logRepo := repository.NewLogProdukRepository()
+	userRepo := auth.NewUserRepository(db)
+	categoryRepo := catalog.NewCategoryRepository(db)
+	addressRepo := location.NewAlamatRepository(db)
+	tokoRepo := shop.NewTokoRepository(db)
+	productRepo := catalog.NewProductRepository(db)
+	trxRepo := checkout.NewTrxRepository()
+	logRepo := checkout.NewLogProdukRepository()
 
 	// --- Initialize Services ---
-	authService := service.NewAuthService(userRepo)
-	categoryService := service.NewCategoryService(categoryRepo)
-	addressService := service.NewAddressService(addressRepo, wilayahClient)
-	productService := service.NewProductService(productRepo, tokoRepo)
-	trxService := service.NewTrxService(db, trxRepo, logRepo, productRepo, addressRepo)
-	tokoService := service.NewTokoService(tokoRepo) // NEW SERVICE
+	authService := auth.NewAuthService(userRepo)
+	categoryService := catalog.NewCategoryService(categoryRepo)
+	addressService := location.NewAddressService(addressRepo, wilayahClient)
+	productService := catalog.NewProductService(productRepo, tokoRepo)
+	trxService := checkout.NewTrxService(db, trxRepo, logRepo, productRepo, addressRepo)
+	tokoService := shop.NewTokoService(tokoRepo) 
 
 	// --- Initialize Handlers ---
-	authHandler := handler.NewAuthHandler(authService)
-	categoryHandler := handler.NewCategoryHandler(categoryService)
-	addressHandler := handler.NewAddressHandler(addressService)
-	productHandler := handler.NewProductHandler(productService)
-	trxHandler := handler.NewTrxHandler(trxService)
-	wilayahHandler := handler.NewWilayahHandler(wilayahClient)
-	tokoHandler := handler.NewTokoHandler(tokoService) // NEW HANDLER
+	authHandler := auth.NewAuthHandler(authService)
+	categoryHandler := catalog.NewCategoryHandler(categoryService)
+	addressHandler := location.NewAddressHandler(addressService)
+	productHandler := catalog.NewProductHandler(productService)
+	trxHandler := checkout.NewTrxHandler(trxService)
+	wilayahHandler := location.NewWilayahHandler(wilayahClient)
+	tokoHandler := shop.NewTokoHandler(tokoService) 
 
 	// Set up Router
 	router := mux.NewRouter()
-	router.PathPrefix("/swagger/").Handler(httpSwagger.WrapHandler)
+
+	// Serve Static OpenAPI YAML files
+	router.PathPrefix("/openapi/").Handler(http.StripPrefix("/openapi/", http.FileServer(http.Dir("./docs/openapi/"))))
+
+	// Serve Swagger UI
+	router.PathPrefix("/swagger/").Handler(httpSwagger.Handler(
+		httpSwagger.URL("/openapi/main.yaml"),
+	))
 
 	// --- Public Routes ---
 	router.HandleFunc("/register", authHandler.Register).Methods("POST")
@@ -78,6 +84,7 @@ func main() {
 	router.HandleFunc("/categories", categoryHandler.GetAll).Methods("GET")
 	router.HandleFunc("/products", productHandler.GetAll).Methods("GET")
 	router.HandleFunc("/products/{id}", productHandler.GetByIDPublic).Methods("GET")
+	
 	// Wilayah
 	router.HandleFunc("/api/provinsi", wilayahHandler.GetProvinces).Methods("GET")
 	router.HandleFunc("/api/kota/{prov_id}", wilayahHandler.GetCities).Methods("GET")
@@ -88,11 +95,11 @@ func main() {
 	api := router.PathPrefix("/api").Subrouter()
 	api.Use(middleware.JWTMiddleware)
 
-	// User Profile (NEW)
+	// User Profile
 	api.HandleFunc("/profile", authHandler.UpdateProfile).Methods("PUT")
 	api.HandleFunc("/users/{id}", authHandler.UpdateProfileByID).Methods("PUT")
 
-	// Toko (NEW)
+	// Toko
 	api.HandleFunc("/my-shop", tokoHandler.UpdateMyToko).Methods("PUT")
 	api.HandleFunc("/shops/{id}", tokoHandler.UpdateTokoByID).Methods("PUT")
 
@@ -126,8 +133,34 @@ func main() {
 		handlers.AllowedMethods([]string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}),
 		handlers.AllowedHeaders([]string{"Content-Type", "Authorization"}),
 	)
-	
+
 	port := ":8080"
-	fmt.Printf("Server is running on port %s\n", port)
-	log.Fatal(http.ListenAndServe(port, corsHandler(router)))
+	srv := &http.Server{
+		Addr:    port,
+		Handler: corsHandler(router),
+	}
+
+	// Initializing the server in a goroutine so that it won't block the graceful shutdown handling
+	go func() {
+		fmt.Printf("Server is running on port %s\n", port)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("listen: %s\n", err)
+		}
+	}()
+
+	// Wait for interrupt signal to gracefully shutdown the server with a timeout of 10 seconds.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("Shutting down server...")
+
+	// The context is used to inform the server it has 10 seconds to finish the request it is currently handling
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Fatal("Server forced to shutdown:", err)
+	}
+
+	log.Println("Server exiting")
 }

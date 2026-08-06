@@ -1,0 +1,181 @@
+ListProducts:
+  get:
+    tags:
+      - Product
+    summary: List Products
+    description: Get all products with pagination
+    parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 10
+        description: Maximum number of records to return.
+      - in: query
+        name: last_id
+        schema:
+          type: integer
+        description: The ID of the last record from the previous page for cursor pagination.
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/ProductListResponse'
+
+CreateProduct:
+  post:
+    tags:
+      - Product
+    summary: Create Product
+    description: Upload product with multipart guard (Max 2MB per file, Magic Bytes verified)
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            $ref: '../components/schemas.yaml#/CreateProductRequest'
+    responses:
+      '201':
+        $ref: '../components/responses.yaml#/ProductDetailResponse'
+      '413':
+        $ref: '../components/responses.yaml#/ErrorResponse'
+      '415':
+        $ref: '../components/responses.yaml#/ErrorResponse'
+
+ProductDetail:
+  get:
+    tags: [Product]
+    summary: Get Product By ID
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/ProductDetailResponse'
+
+MyProductByID:
+  get:
+    tags: [Product]
+    summary: Get My Product By ID
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/ProductDetailResponse'
+  put:
+    tags: [Product]
+    summary: Update My Product
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            $ref: '../components/schemas.yaml#/CreateProductRequest'
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/ProductDetailResponse'
+  delete:
+    tags: [Product]
+    summary: Delete My Product
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/GenericSuccessResponse'
+
+ListCategories:
+  get:
+    tags: [Category]
+    summary: List Categories
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/CategoryListResponse'
+
+AdminCreateCategory:
+  post:
+    tags: [Category]
+    summary: Admin Create Category
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/Category'
+    responses:
+      '201':
+        $ref: '../components/responses.yaml#/GenericSuccessResponse'
+
+AdminCategoryByID:
+  get:
+    tags: [Category]
+    summary: Admin Get Category
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/GenericSuccessResponse'
+  put:
+    tags: [Category]
+    summary: Admin Update Category
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/Category'
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/GenericSuccessResponse'
+  delete:
+    tags: [Category]
+    summary: Admin Delete Category
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/GenericSuccessResponse'
